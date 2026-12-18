@@ -15,6 +15,10 @@ reloads within two seconds, so the user watches your changes land. Always:
 - After editing, run `node <tools>/studio.mjs validate <id>`. Fix every entry in `errors`. `checks` are the studio's own
   lint: clear the ones your change was meant to clear.
 - Never invent customer evidence, proof points or metrics. Leave the field blank and raise it as a finding instead.
+- Write checklist task text (`custom[].text`, or an edited item's `text`) the way the default items are written: as
+  commands, in STE-100 style (one instruction per sentence, at most 20 words a sentence, active voice, plain words such
+  as "make sure" rather than "ensure") and at a 9th-grade reading level or lower. Technical names such as T-0, KB, CTA
+  and UTM are fine.
 - End with a short chat summary (what changed, what the user should decide next). Long reasoning belongs in the launch
   (`feedback`, notes), not in chat.
 

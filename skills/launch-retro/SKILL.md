@@ -17,4 +17,4 @@ argument-hint: "[launch]"
    - `gaps`: work the checklist was missing, or that sat in the wrong phase
    - `benchmarks`: the actual exposure %, discovery %, activation %, cost per activation and email CTR
 3. **Feed the system.** If an export folder is set, append the benchmarks row to `<exportDir>/benchmarks.md`. Future targets will use it.
-4. **Propose checklist changes** in chat. Add them to this launch's `custom` only if the user agrees. For changes to every future launch, suggest editing `ITEMS` in the plugin's `studio/model.mjs`.
+4. **Propose checklist changes** in chat. Add them to this launch's `custom` only if the user agrees, written as commands in the plain style the product-release-checklist skill describes. For changes to every future launch, suggest editing `ITEMS` in the plugin's `studio/model.mjs`.

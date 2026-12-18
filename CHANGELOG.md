@@ -4,6 +4,10 @@
 - New commands for working from chat: `/product-release-checklist:new` starts a launch and runs the kickoff intake,
   `/product-release-checklist:status` shows every launch's progress with overdue and upcoming tasks, and
   `/product-release-checklist:validate` reports the checks and readiness verdict.
+- Plain-language checklist. Every default task is now a command in STE-100 style (one instruction per sentence, at most
+  20 words a sentence) at a 9th-grade reading level or lower, and so are the tier descriptions. A test holds new
+  defaults to the same standard, and the skills ask for it in custom tasks. Task ids, roles, dates and dependencies are
+  unchanged; Linear issue titles pick up the new wording on the next sync.
 - Directory listing: `icon` and `documentationUrl` in plugin.json. The README installs from the `ejwhite7/growthcast-plugins`
   marketplace.
 

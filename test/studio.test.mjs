@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { request } from "node:http";
 import { join, resolve } from "node:path";
-import { ITEMS, ASSETS, addDays, checks, itemsFor, newLaunch, normalize, progress, readiness, tierOf, today, weekday } from "../studio/model.mjs";
+import { ITEMS, ASSETS, TIERS, addDays, checks, itemsFor, newLaunch, normalize, progress, readiness, tierOf, today, weekday } from "../studio/model.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const studio = join(root, "tools/studio.mjs");
@@ -218,7 +218,7 @@ test("Linear issues carry the full task text: dependency names are never clipped
 	assert.ok(issueTitle(campaign).length <= 120 && issueTitle(campaign).endsWith("…"));
 	assert.ok(campaign.text.startsWith(issueTitle(campaign).slice(0, -1)));
 	const handoffBody = issueDescription(l, all.find((i) => i.id === "paid-handoff"), { items: all });
-	assert.match(handoffBody, /\*\*Blocks:\*\*\n(- .*\n)*- Launch campaign live with the launch ad creative, one ad set per audience/);
+	assert.match(handoffBody, /\*\*Blocks:\*\*\n(- .*\n)*- Start the launch campaign with the launch ad creative and one ad set for each audience/);
 	assert.doesNotMatch(handoffBody, /\*\*Task:\*\*/, "a task that fits the title isn't repeated");
 	assert.equal(linearPayload(l).issues.find((x) => x.key === campaign.id)?.title, issueTitle(campaign));
 });
@@ -285,7 +285,7 @@ test("task context: overview on every issue, role blocks, per-task note and over
 	assert.match(kb, /US only for now/);
 	assert.doesNotMatch(kb, /Is DNS hard/, "the override replaces the SUPPORT default");
 	assert.match(kb, /isn't approved yet/);
-	assert.match(kb, /Waits on:\*\*\n- .*Message house/);
+	assert.match(kb, /Waits on:\*\*\n- .*message house/);
 	const social = issueDescription(l, all.find((i) => i.id === "social-company"), { items: all });
 	assert.match(social, /Lands in the inbox \(proof: 98% delivery in beta\)/);
 	assert.match(social, /\*\*Use:\*\* your domain/);
@@ -309,4 +309,32 @@ test("linear relations: one per dependency with both issues, kept on re-sync, st
 	applyLinearResult(l, { relations: { "old>claims": null } });
 	assert.deepEqual(Object.keys(l.sync.linear.relations), ["message-house>claims"]);
 	assert.match(renderTasksCsv(l).split("\n")[0], /Task id,Waits on$/);
+});
+
+// Plain-language standard for the default checklist: STE-100 sentence limits (20 words for a task, which is an
+// instruction; 25 for a tier description) and a Flesch-Kincaid grade of 9 or lower, field by field.
+const plainWords = (t) => t.match(/[A-Za-z0-9][A-Za-z0-9'’+/%-]*/g) ?? [];
+const plainSentences = (t) => t.replace(/\s*[:;]\s+/g, ". ").split(/(?<=[.!?])\s+/).filter((s) => /[A-Za-z0-9]/.test(s));
+const syllables = (w) => {
+	w = w.toLowerCase();
+	if (!/[aeiouy]/.test(w)) return 1; // T1, KB, UTM
+	w = w.replace(/[^a-z]/g, "");
+	if (w.length <= 3) return 1;
+	w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "");
+	return Math.max(1, (w.match(/[aeiouy]{1,2}/g) ?? []).length);
+};
+const fkGrade = (t) => {
+	const ws = plainWords(t);
+	return 0.39 * (ws.length / plainSentences(t).length) + 11.8 * (ws.reduce((n, w) => n + syllables(w), 0) / ws.length) - 15.59;
+};
+
+test("plain language: every default task and tier description meets STE-100 sentence limits and grade 9", () => {
+	const fields = [
+		...ITEMS.map((i) => ({ id: i.id, text: i.text, max: 20 })),
+		...Object.entries(TIERS).map(([k, t]) => ({ id: `tier ${k}`, text: t.desc, max: 25 })),
+	];
+	for (const { id, text, max } of fields) {
+		for (const s of plainSentences(text)) assert.ok(plainWords(s).length <= max, `${id}: "${s}" has ${plainWords(s).length} words (max ${max})`);
+		assert.ok(fkGrade(text) <= 9, `${id}: grade ${fkGrade(text).toFixed(1)} is above 9`);
+	}
 });
